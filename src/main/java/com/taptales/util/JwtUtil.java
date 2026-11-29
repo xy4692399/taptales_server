@@ -1,12 +1,13 @@
 package com.taptales.util;
 
 import io.jsonwebtoken.*;
+import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import javax.crypto.SecretKey;
 import java.security.MessageDigest;
 import java.util.Date;
-import java.util.Map;
 
 @Component
 public class JwtUtil {
@@ -15,12 +16,12 @@ public class JwtUtil {
     @Value("${jwt.expiration}")
     private long expiration;
 
-    private byte[] getKeyBytes() {
+    private SecretKey getKey() {
         try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            return md.digest(secret.getBytes("UTF-8"));
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(secret.getBytes("UTF-8"));
+            return Keys.hmacShaKeyFor(bytes);
         } catch (Exception e) {
-            return secret.getBytes();
+            return Keys.hmacShaKeyFor(secret.getBytes());
         }
     }
 
@@ -30,7 +31,7 @@ public class JwtUtil {
                 .claim("type", type)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(SignatureAlgorithm.HS256, getKeyBytes())
+                .signWith(getKey(), SignatureAlgorithm.HS256)
                 .compact();
     }
 
@@ -53,7 +54,7 @@ public class JwtUtil {
 
     private Claims parseToken(String token) {
         return Jwts.parser()
-                .setSigningKey(getKeyBytes())
+                .setSigningKey(getKey())
                 .parseClaimsJws(token)
                 .getBody();
     }
