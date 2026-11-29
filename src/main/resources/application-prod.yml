@@ -34,16 +34,19 @@ mybatis-plus:
 
 # WeChat Mini Program config
 wechat:
-  app-id: ${WECHAT_APPID:wx46b9c40eef053412}
-  app-secret: ${WECHAT_APPSECRET:}
+  app-id: wx46b9c40eef053412
+  app-secret: 14e6d021d6c0679d098cb98ce127f689
   pay:
-    mch-id: ${WECHAT_MCH_ID:1001453655}
-    api-v3-key: ${WECHAT_API_V3_KEY:}
-    cert-serial-number: ${WECHAT_CERT_SERIAL_NUMBER:5D2170BEAB874E75F86FB67926042FA0EC6B7F3A}
-    private-key-path: ${WECHAT_PRIVATE_KEY_PATH:/data/taptales/cert/apiclient_key.pem}
-    public-key-path: ${WECHAT_PUBLIC_KEY_PATH:/data/taptales/cert/pub_key.pem}
-    public-key-id: ${WECHAT_PUBLIC_KEY_ID:PUB_KEY_ID_0117516803412026103100381740003000}
-    notify-url: ${WECHAT_NOTIFY_URL:https://your-domain.com/api/pay/notify}
+    mch-id: 1001453655
+    api-v3-key: 3CqAD4fLGRE37xCRPQrCL0K6nJJ_56VJ
+    cert-serial-number: 5D2170BEAB874E75F86FB67926042FA0EC6B7F3A
+    private-key-path: /home/ecs-user/mini-server/tap_tales/cert/apiclient_key.pem
+    public-key-path: /home/ecs-user/mini-server/tap_tales/cert/pub_key.pem
+    public-key-id: PUB_KEY_ID_0117516803412026103100381740003000
+    # IMPORTANT: must be publicly accessible HTTPS URL.
+    # For local testing run: ngrok http 8083
+    # Then set this to e.g. https://abc123.ngrok.io/api/pay/notify
+    notify-url: https://tales.fgy777.xyz/api/pay/notify
 
 # JWT config
 jwt:

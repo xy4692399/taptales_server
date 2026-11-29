@@ -82,7 +82,27 @@ public class PromoOrderController {
     public Result myOrders() {
         Long userId = com.taptales.util.UserContext.getUserId();
         List<PromoOrder> orders = orderService.getUserOrdersAll(userId);
-        return Result.ok(orders);
+        // Enrich each order with refund status and redemption remaining
+        java.util.List<Map<String, Object>> result = new java.util.ArrayList<>();
+        for (PromoOrder o : orders) {
+            Map<String, Object> item = new HashMap<>();
+            item.put("id", o.getId());
+            item.put("orderNo", o.getOrderNo());
+            item.put("totalPrice", o.getTotalPrice());
+            item.put("totalCount", o.getTotalCount());
+            item.put("status", o.getStatus());
+            item.put("createdAt", o.getCreatedAt());
+            item.put("paidAt", o.getPaidAt());
+
+            int redeemedCount = redemptionService.list(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Redemption>()
+                            .eq(Redemption::getOrderId, o.getId()))
+                    .stream().mapToInt(r -> r.getCount()).sum();
+            item.put("remaining", Math.max(0, o.getTotalCount() - redeemedCount));
+            item.put("shopId", o.getShopId());
+            result.add(item);
+        }
+        return Result.ok(result);
     }
 
     @GetMapping("/detail/{orderId}")
@@ -115,10 +135,6 @@ public class PromoOrderController {
         return Result.ok(data);
     }
 
-    /**
-     * Generate a QR code PNG image for the given content string.
-     * Saves to uploads directory and returns the accessible URL.
-     */
     private String generateQrImage(String content, HttpServletRequest request) {
         try {
             int size = 400;

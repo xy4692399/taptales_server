@@ -27,7 +27,7 @@ public class PromoActivityController {
     public Result getShopActivities() {
         Long ownerId = com.taptales.util.UserContext.getUserId();
         Shop shop = shopService.getByOwnerId(ownerId);
-        if (shop == null) return Result.fail(401, "shop not found");
+        if (shop == null) { List<PromoActivity> empty = new ArrayList<>(); return Result.ok(empty); }
         // use same filter as client: published (status=1), no end-time check
         List<PromoActivity> activities = activityService.getShopPublishedActivities(shop.getId());
         return Result.ok(activities);
@@ -37,7 +37,7 @@ public class PromoActivityController {
     public Result saveActivity(@RequestBody Map<String, Object> params) {
         Long ownerId = com.taptales.util.UserContext.getUserId();
         Shop shop = shopService.getByOwnerId(ownerId);
-        if (shop == null) return Result.fail(401, "shop not found");
+        if (shop == null) { List<PromoActivity> empty = new ArrayList<>(); return Result.ok(empty); }
 
         Long activityId = params.get("id") != null ? ((Number) params.get("id")).longValue() : null;
         PromoActivity activity;
@@ -85,7 +85,7 @@ public class PromoActivityController {
     public Result updateActivityStatus(@RequestBody Map<String, Long> params) {
         Long ownerId = com.taptales.util.UserContext.getUserId();
         Shop shop = shopService.getByOwnerId(ownerId);
-        if (shop == null) return Result.fail(401, "shop not found");
+        if (shop == null) { List<PromoActivity> empty = new ArrayList<>(); return Result.ok(empty); }
 
         Long activityId = params.get("id");
         Integer status = ((Number) params.get("status")).intValue();

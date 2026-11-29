@@ -31,7 +31,6 @@ public class PromoActivityServiceImpl extends ServiceImpl<PromoActivityMapper, P
 
     @Override
     public List<PromoActivity> getShopPublishedActivities(Long shopId) {
-        // same filter as client /activity/public/list: only status=1, no end-time check
         return list(new LambdaQueryWrapper<PromoActivity>()
                 .eq(PromoActivity::getShopId, shopId)
                 .eq(PromoActivity::getStatus, 1)
@@ -55,5 +54,14 @@ public class PromoActivityServiceImpl extends ServiceImpl<PromoActivityMapper, P
         result.put("activity", activity);
         result.put("drinks", drinks);
         return result;
+    }
+
+    @Override
+    public void increaseRemainingTickets(Long activityId, int delta) {
+        PromoActivity activity = getById(activityId);
+        if (activity != null) {
+            activity.setRemainingTickets(Math.max(0, activity.getRemainingTickets() + delta));
+            updateById(activity);
+        }
     }
 }

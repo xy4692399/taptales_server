@@ -32,6 +32,16 @@ public class DrinkMenuController {
         return Result.ok(menus);
     }
 
+@GetMapping("/shop")
+    public Result getMenusByCurrentShop() {
+        Long ownerId = com.taptales.util.UserContext.getUserId();
+        Shop shop = shopService.getByOwnerId(ownerId);
+        if (shop == null) {
+            return Result.ok(new java.util.ArrayList<>());
+        }
+        List<DrinkMenu> menus = menuService.getMenusByShopId(shop.getId());
+        return Result.ok(menus);
+    }
     @GetMapping("/shop/{shopId}")
     public Result getMenusByShop(@PathVariable Long shopId) {
         List<DrinkMenu> menus = menuService.getMenusByShopId(shopId);
@@ -48,7 +58,7 @@ public class DrinkMenuController {
     public Result createMenu(@RequestBody DrinkMenu menu) {
         Long ownerId = com.taptales.util.UserContext.getUserId();
         Shop shop = shopService.getByOwnerId(ownerId);
-        if (shop == null) return Result.fail(401, "shop not found");
+        if (shop == null) { return Result.ok(new java.util.ArrayList<>()); }
         menu.setShopId(shop.getId());
         menu.setSortOrder(0);
         menu.setStatus(1);
