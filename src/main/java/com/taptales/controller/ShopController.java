@@ -184,8 +184,9 @@ public class ShopController {
         Long shopId = Long.valueOf(params.get("shopId"));
         Shop shop = shopService.getById(shopId);
         if (shop == null) return Result.fail("商户不存在");
-        shop.setOwnerId(ownerId);
-        shopService.updateById(shop);
+        ShopOwner owner = shopOwnerService.getById(ownerId);
+        owner.setActiveShopId(shopId);
+        shopOwnerService.updateById(owner);
         return Result.ok(shop);
     }
 

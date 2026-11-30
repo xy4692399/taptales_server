@@ -18,7 +18,6 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns("/api/shop/owner/login")
                 .excludePathPatterns("/api/admin/login")
                 .excludePathPatterns("/api/menu/all")
-                .excludePathPatterns("/api/menu/shop/**")
                 .excludePathPatterns("/api/menu/drinks/**")
                 .excludePathPatterns("/api/activity/public/list")
                 .excludePathPatterns("/api/activity/public/shop/**")

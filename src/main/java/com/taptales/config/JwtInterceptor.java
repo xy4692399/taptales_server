@@ -34,4 +34,9 @@ public class JwtInterceptor implements HandlerInterceptor {
         com.taptales.util.UserContext.set(userId, type);
         return true;
     }
+
+    @Override
+    public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
+        com.taptales.util.UserContext.clear();
+    }
 }

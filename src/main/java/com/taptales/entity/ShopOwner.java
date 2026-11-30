@@ -14,6 +14,7 @@ public class ShopOwner {
     private String realName;
     private String phone;
     private Integer status;
+    private Long activeShopId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }
