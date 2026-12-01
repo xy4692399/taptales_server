@@ -55,7 +55,7 @@ jwt:
 
 # File upload path
 file:
-  upload-path: ${FILE_UPLOAD_PATH:/data/taptales/uploads/}
+  upload-path: ${FILE_UPLOAD_PATH:/home/ecs-user/mini-server/upload/}
   # Public base URL used to build the returned image URL so it is reachable from the mini program.
   # Keep this in sync with the host the mini program actually calls (API_BASE in utils/request.js).
   public-base-url: https://tales.fgy777.xyz
