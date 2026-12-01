@@ -17,6 +17,8 @@ import java.util.UUID;
 public class UploadController {
     @Value("${file.upload-path}")
     private String uploadPath;
+    @Value("${file.public-base-url:}")
+    private String publicBaseUrl;
 
     @PostMapping
     public Result upload(@RequestParam("file") MultipartFile file, HttpServletRequest request) {
@@ -32,9 +34,10 @@ public class UploadController {
             file.transferTo(dest);
 
             // 返回完整URL，小程序可以直接使用
-            String scheme = request.getScheme();
-            String host = request.getServerName() + ":" + request.getServerPort();
-            String url = scheme + "://" + host + "/uploads/" + filename;
+            String baseUrl = (publicBaseUrl != null && !publicBaseUrl.isEmpty())
+                    ? publicBaseUrl
+                    : request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
+            String url = baseUrl + "/uploads/" + filename;
 
             Map<String, Object> data = new HashMap<>();
             data.put("url", url);

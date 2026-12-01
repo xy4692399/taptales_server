@@ -50,3 +50,7 @@ jwt:
 # File upload path (Windows)
 file:
   upload-path: D:/taptales/uploads/
+  # When testing locally without reverse proxy, leave this empty and the controller
+  # will fall back to the request host. If you test through localhost:8083, set it to
+  # http://localhost:8083 explicitly.
+  public-base-url: http://localhost:8083
