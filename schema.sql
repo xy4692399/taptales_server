@@ -163,3 +163,23 @@ CREATE TABLE redemption (
   CONSTRAINT fk_redemption_shop FOREIGN KEY (shop_id) REFERENCES shop(id),
   CONSTRAINT fk_redemption_drink FOREIGN KEY (drink_id) REFERENCES drink(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE refund (
+  id BIGINT NOT NULL AUTO_INCREMENT,
+  order_id BIGINT NOT NULL,
+  user_id BIGINT NOT NULL,
+  amount DECIMAL(10,2) NOT NULL,
+  status TINYINT DEFAULT 0 COMMENT '0=pending,1=approved,2=rejected,3=refunded,4=failed',
+  wx_transaction_id VARCHAR(64),
+  wx_refund_id VARCHAR(64),
+  reason TEXT,
+  reject_reason TEXT,
+  approved_at DATETIME,
+  processed_at DATETIME,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_order_id (order_id),
+  KEY idx_user_id (user_id),
+  KEY idx_status (status),
+  CONSTRAINT fk_refund_order FOREIGN KEY (order_id) REFERENCES promo_order(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -1,0 +1,5 @@
+# WeChat Pay private key
+# Save the content of apiclient_key.pem here, then remove this comment line.
+-----BEGIN PRIVATE KEY-----
+YOUR_PRIVATE_KEY_PEM_CONTENT
+-----END PRIVATE KEY-----
