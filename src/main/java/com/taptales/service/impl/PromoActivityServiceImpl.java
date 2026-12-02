@@ -38,6 +38,13 @@ public class PromoActivityServiceImpl extends ServiceImpl<PromoActivityMapper, P
     }
 
     @Override
+    public List<PromoActivity> getShopAllActivities(Long shopId) {
+        return list(new LambdaQueryWrapper<PromoActivity>()
+                .eq(PromoActivity::getShopId, shopId)
+                .orderByDesc(PromoActivity::getCreatedAt));
+    }
+
+    @Override
     public List<PromoActivity> getPublishedActivities() {
         return baseMapper.selectList(new QueryWrapper<PromoActivity>()
                 .eq("status", 1)

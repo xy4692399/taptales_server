@@ -10,6 +10,7 @@ public interface PromoActivityService extends IService<PromoActivity> {
     List<PromoActivity> getActiveActivitiesByShopId(Long shopId);
     List<PromoActivity> getShopPublishedActivities(Long shopId);
     List<PromoActivity> getPublishedActivities();
+    List<PromoActivity> getShopAllActivities(Long shopId);
     Map<String, Object> getActivityWithDrinks(Long activityId);
 
     /** Increase (or decrease if delta is negative) the remaining ticket count for an activity. */

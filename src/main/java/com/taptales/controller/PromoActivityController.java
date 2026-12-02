@@ -29,7 +29,7 @@ public class PromoActivityController {
         Shop shop = shopService.getByOwnerId(ownerId);
         if (shop == null) { List<PromoActivity> empty = new ArrayList<>(); return Result.ok(empty); }
         // use same filter as client: published (status=1), no end-time check
-        List<PromoActivity> activities = activityService.getShopPublishedActivities(shop.getId());
+        List<PromoActivity> activities = activityService.getShopAllActivities(shop.getId());
         return Result.ok(activities);
     }
 
