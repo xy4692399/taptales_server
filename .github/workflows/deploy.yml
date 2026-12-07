@@ -20,6 +20,8 @@ jobs:
             cd /home/ecs-user/mini-server/tap_tales/taptales_server
             export JAVA_HOME=/usr/lib/jvm/java-17-alibaba-dragonwell-17.0.19.0.20.10-1.alnx4.x86_64
             export PATH=$JAVA_HOME/bin:$PATH
+            # Ensure refund table exists (idempotent)
+            mysql -u root -p'#4692399XYfgy' tap_tales -e "CREATE TABLE IF NOT EXISTS refund (id BIGINT NOT NULL AUTO_INCREMENT, order_id BIGINT NOT NULL, user_id BIGINT NOT NULL, amount DECIMAL(10,2) NOT NULL, status TINYINT DEFAULT 0, wx_transaction_id VARCHAR(64), wx_refund_id VARCHAR(64), reason TEXT, reject_reason TEXT, approved_at DATETIME, processed_at DATETIME, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP, PRIMARY KEY (id), KEY idx_order_id (order_id), KEY idx_user_id (user_id), KEY idx_status (status));"
             mvn -version
             git fetch origin
             git reset --hard origin/master 
