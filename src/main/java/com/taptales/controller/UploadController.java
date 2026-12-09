@@ -55,6 +55,19 @@ public class UploadController {
             String baseUrl = (publicBaseUrl != null && !publicBaseUrl.isEmpty())
                     ? publicBaseUrl
                     : request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
+            if (baseUrl.contains("localhost") || baseUrl.contains("127.0.0.1")) {
+                String referer = request.getHeader("Referer");
+                String origin = request.getHeader("Origin");
+                String hostHeader = request.getHeader("Host");
+                String publicHost = (origin != null && !origin.isEmpty()) ? origin
+                        : (referer != null && !referer.isEmpty()) ? referer : hostHeader;
+                if (publicHost != null && !publicHost.isEmpty()) {
+                    publicHost = publicHost.replaceFirst("^https?://", "");
+                    baseUrl = "https://" + publicHost;
+                } else {
+                    baseUrl = "https://tales.fgy777.xyz";
+                }
+            }
             String url = baseUrl + "/uploads/" + filename;
             log.info("[upload] 成功 | url={} publicBase={} serverPort={}", url, publicBaseUrl, request.getServerPort());
 
