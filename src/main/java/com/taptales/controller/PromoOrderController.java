@@ -36,6 +36,8 @@ public class PromoOrderController {
 
     @Value("${file.upload-path}")
     private String uploadPath;
+    @Value("${file.public-base-url:}")
+    private String publicBaseUrl;
 
     @PostMapping("/create")
     public Result createOrder(@RequestBody Map<String, Long> params) {
@@ -124,7 +126,7 @@ public class PromoOrderController {
         int alreadyRedeemed = redemptions.stream().mapToInt(r -> r.getCount()).sum();
         int remaining = order.getTotalCount() - alreadyRedeemed;
 
-        String qrUrl = generateQrImage(order.getOrderNo(), request);
+        String qrUrl = generateQrImage(order.getOrderNo());
 
         Map<String, Object> data = new HashMap<>();
         data.put("qrUrl", qrUrl);
@@ -135,7 +137,7 @@ public class PromoOrderController {
         return Result.ok(data);
     }
 
-    private String generateQrImage(String content, HttpServletRequest request) {
+    private String generateQrImage(String content) {
         try {
             int size = 400;
             QRCodeWriter writer = new QRCodeWriter();
@@ -159,9 +161,11 @@ public class PromoOrderController {
             javax.imageio.ImageIO.write(img, "png", out);
             out.close();
 
-            String scheme = request.getScheme();
-            String host = request.getServerName() + ":" + request.getServerPort();
-            return scheme + "://" + host + "/uploads/" + filename;
+            if (publicBaseUrl == null || publicBaseUrl.isEmpty()) {
+                publicBaseUrl = "https://tales.fgy777.xyz";
+            }
+            String base = publicBaseUrl.endsWith("/") ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1) : publicBaseUrl;
+            return base + "/uploads/" + filename;
         } catch (Exception e) {
             e.printStackTrace();
             return "";
