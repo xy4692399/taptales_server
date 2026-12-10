@@ -52,9 +52,19 @@ public class UploadController {
                     dest.getAbsolutePath(), dest.exists(), dest.length());
 
             // 构建返回给前端的 URL
-            String baseUrl = (publicBaseUrl != null && !publicBaseUrl.isEmpty())
-                    ? publicBaseUrl
-                    : request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
+            String baseUrl;
+            if (publicBaseUrl != null && !publicBaseUrl.isEmpty()) {
+                baseUrl = publicBaseUrl;
+            } else {
+                // 反向代理（nginx 终止 TLS）下 request.getScheme() 是 http、getServerPort() 是 80，
+                // 拼出的 http 链接会被小程序体验版/正式版拦截，因此一律强制 https，域名从 Host 头取
+                String host = request.getHeader("Host");
+                if (host == null || host.isEmpty()) {
+                    host = request.getServerName();
+                }
+                host = host.replaceFirst(":80$", "").replaceFirst(":443$", "");
+                baseUrl = "https://" + host;
+            }
             if (baseUrl.contains("localhost") || baseUrl.contains("127.0.0.1")) {
                 String referer = request.getHeader("Referer");
                 String origin = request.getHeader("Origin");
@@ -67,6 +77,10 @@ public class UploadController {
                 } else {
                     baseUrl = "https://tales.fgy777.xyz";
                 }
+            }
+            // 兜底：再次确保是 https（体验版/正式版禁止 http 图片）
+            if (baseUrl.startsWith("http://")) {
+                baseUrl = "https://" + baseUrl.substring("http://".length());
             }
             String url = baseUrl + "/uploads/" + filename;
             log.info("[upload] 成功 | url={} publicBase={} serverPort={}", url, publicBaseUrl, request.getServerPort());

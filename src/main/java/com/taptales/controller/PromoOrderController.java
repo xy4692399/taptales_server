@@ -161,10 +161,15 @@ public class PromoOrderController {
             javax.imageio.ImageIO.write(img, "png", out);
             out.close();
 
-            if (publicBaseUrl == null || publicBaseUrl.isEmpty()) {
-                publicBaseUrl = "https://tales.fgy777.xyz";
+            String base = (publicBaseUrl == null || publicBaseUrl.isEmpty())
+                    ? "https://tales.fgy777.xyz"
+                    : publicBaseUrl;
+            base = base.endsWith("/") ? base.substring(0, base.length() - 1) : base;
+            // 反向代理（nginx 终止 TLS）下 request.getScheme() 是 http、getServerPort() 是 80，
+            // 拼出的 http 链接会被小程序体验版/正式版拦截，这里兜底把 http 强制升级为 https
+            if (base.startsWith("http://")) {
+                base = "https://" + base.substring("http://".length());
             }
-            String base = publicBaseUrl.endsWith("/") ? publicBaseUrl.substring(0, publicBaseUrl.length() - 1) : publicBaseUrl;
             return base + "/uploads/" + filename;
         } catch (Exception e) {
             e.printStackTrace();
