@@ -44,4 +44,16 @@ public class RedemptionController {
         }
         return Result.ok(enriched);
     }
+
+    /**
+     * 店铺订单流水：按时间范围和类型查询。
+     * period: day(今日) / month(本月) / year(本年)
+     * type: redeemed(已核销) / pending(未核销)
+     */
+    @GetMapping("/shop/{shopId}/records")
+    public Result getShopRecords(@PathVariable Long shopId,
+                                 @RequestParam(defaultValue = "day") String period,
+                                 @RequestParam(defaultValue = "redeemed") String type) {
+        return Result.ok(redemptionService.getShopRecords(shopId, period, type));
+    }
 }

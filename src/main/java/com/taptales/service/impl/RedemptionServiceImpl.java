@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.taptales.entity.PromoOrder;
 import com.taptales.entity.Redemption;
 import com.taptales.entity.Refund;
+import com.taptales.entity.User;
 import com.taptales.mapper.RedemptionMapper;
 import com.taptales.mapper.RefundMapper;
 import com.taptales.mapper.UserMapper;
@@ -15,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -85,6 +87,72 @@ public class RedemptionServiceImpl extends ServiceImpl<RedemptionMapper, Redempt
         return list(new LambdaQueryWrapper<Redemption>()
                 .eq(Redemption::getShopId, shopId)
                 .orderByDesc(Redemption::getRedeemedAt));
+    }
+
+    @Override
+    public List<Map<String, Object>> getShopRecords(Long shopId, String period, String type) {
+        LocalDateTime start = periodStart(period);
+        List<Map<String, Object>> result = new ArrayList<>();
+        if ("pending".equals(type)) {
+            // 未核销：已支付(status=1)且未核销完的订单，按支付时间落在区间内
+            List<PromoOrder> orders = orderService.list(new LambdaQueryWrapper<PromoOrder>()
+                    .eq(PromoOrder::getShopId, shopId)
+                    .eq(PromoOrder::getStatus, 1)
+                    .ge(PromoOrder::getPaidAt, start)
+                    .orderByDesc(PromoOrder::getPaidAt));
+            for (PromoOrder o : orders) {
+                int redeemed = list(new LambdaQueryWrapper<Redemption>()
+                        .eq(Redemption::getOrderId, o.getId()))
+                        .stream().mapToInt(Redemption::getCount).sum();
+                int remaining = o.getTotalCount() - redeemed;
+                if (remaining <= 0) continue;
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("orderId", o.getId());
+                item.put("orderNo", o.getOrderNo());
+                item.put("totalCount", o.getTotalCount());
+                item.put("redeemedCount", redeemed);
+                item.put("remaining", remaining);
+                item.put("time", o.getPaidAt() != null ? o.getPaidAt() : o.getCreatedAt());
+                User u = userService.getById(o.getUserId());
+                item.put("nickname", u != null ? u.getNickname() : "用户");
+                result.add(item);
+            }
+        } else {
+            // 已核销：redemption 记录按核销时间落在区间内
+            List<Redemption> list = list(new LambdaQueryWrapper<Redemption>()
+                    .eq(Redemption::getShopId, shopId)
+                    .ge(Redemption::getRedeemedAt, start)
+                    .orderByDesc(Redemption::getRedeemedAt));
+            for (Redemption r : list) {
+                Map<String, Object> item = new LinkedHashMap<>();
+                item.put("id", r.getId());
+                item.put("orderId", r.getOrderId());
+                item.put("count", r.getCount());
+                item.put("time", r.getRedeemedAt());
+                if (r.getOrderId() != null) {
+                    PromoOrder order = orderService.getById(r.getOrderId());
+                    item.put("orderNo", order != null ? order.getOrderNo() : "");
+                }
+                if (r.getUserId() != null) {
+                    User user = userService.getById(r.getUserId());
+                    item.put("nickname", user != null ? user.getNickname() : "用户");
+                }
+                result.add(item);
+            }
+        }
+        return result;
+    }
+
+    /** 根据 period（day/month/year）返回对应时间范围的起点（含） */
+    private LocalDateTime periodStart(String period) {
+        LocalDate today = LocalDate.now();
+        if ("month".equals(period)) {
+            return today.withDayOfMonth(1).atStartOfDay();
+        }
+        if ("year".equals(period)) {
+            return today.withDayOfYear(1).atStartOfDay();
+        }
+        return today.atStartOfDay();
     }
 
     @Override
