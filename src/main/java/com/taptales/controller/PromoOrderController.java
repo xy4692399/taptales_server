@@ -6,7 +6,9 @@ import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
 import com.taptales.entity.PromoOrder;
 import com.taptales.entity.Redemption;
+import com.taptales.entity.Refund;
 import com.taptales.entity.User;
+import com.taptales.mapper.RefundMapper;
 import com.taptales.service.PromoOrderService;
 import com.taptales.service.RedemptionService;
 import com.taptales.service.UserService;
@@ -33,6 +35,8 @@ public class PromoOrderController {
     private UserService userService;
     @Autowired
     private WxPayService wxPayService;
+    @Autowired
+    private RefundMapper refundMapper;
 
     @Value("${file.upload-path}")
     private String uploadPath;
@@ -199,10 +203,16 @@ public class PromoOrderController {
                 new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Redemption>()
                         .eq(Redemption::getOrderId, order.getId()));
         int alreadyRedeemed = redemptions.stream().mapToInt(r -> r.getCount()).sum();
+        Refund latestRefund = refundMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Refund>()
+                        .eq(Refund::getOrderId, order.getId())
+                        .orderByDesc(Refund::getCreatedAt)
+                        .last("LIMIT 1"));
         Map<String, Object> result = new HashMap<>();
         result.put("order", order);
         result.put("remaining", order.getTotalCount() - alreadyRedeemed);
         result.put("user", userService.getById(order.getUserId()));
+        result.put("refund", latestRefund);
         return Result.ok(result);
     }
 }

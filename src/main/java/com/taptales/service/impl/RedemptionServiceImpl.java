@@ -4,7 +4,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.taptales.entity.PromoOrder;
 import com.taptales.entity.Redemption;
+import com.taptales.entity.Refund;
 import com.taptales.mapper.RedemptionMapper;
+import com.taptales.mapper.RefundMapper;
 import com.taptales.mapper.UserMapper;
 import com.taptales.service.PromoOrderService;
 import com.taptales.service.RedemptionService;
@@ -25,6 +27,8 @@ public class RedemptionServiceImpl extends ServiceImpl<RedemptionMapper, Redempt
     private UserService userService;
     @Autowired
     private UserMapper userMapper;
+    @Autowired
+    private RefundMapper refundMapper;
 
     @Override
     @Transactional
@@ -33,6 +37,17 @@ public class RedemptionServiceImpl extends ServiceImpl<RedemptionMapper, Redempt
         if (order == null) throw new RuntimeException("order not found");
         if (order.getStatus() != 1) throw new RuntimeException("order not paid");
         if (!order.getUserId().equals(userId)) throw new RuntimeException("not your order");
+
+        // 存在进行中或已完成的退款申请时禁止核销：避免退款审核通过后、微信回调更新订单状态前的
+        // 时间窗口被核销，也兜底回调失败导致订单状态未更新为 2 的情况。
+        // refund.status: 0=待审核, 1=已通过(退款中), 3=已退款成功
+        Long activeRefundCount = refundMapper.selectCount(
+                new LambdaQueryWrapper<Refund>()
+                        .eq(Refund::getOrderId, orderId)
+                        .in(Refund::getStatus, 0, 1, 3));
+        if (activeRefundCount != null && activeRefundCount > 0) {
+            throw new RuntimeException("该订单已申请退款或已退款，不可核销");
+        }
 
         List<Redemption> existing = list(new LambdaQueryWrapper<Redemption>()
                 .eq(Redemption::getOrderId, orderId));
