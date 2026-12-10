@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -90,8 +91,10 @@ public class RedemptionServiceImpl extends ServiceImpl<RedemptionMapper, Redempt
     }
 
     @Override
-    public List<Map<String, Object>> getShopRecords(Long shopId, String period, String type) {
-        LocalDateTime start = periodStart(period);
+    public List<Map<String, Object>> getShopRecords(Long shopId, String period, int offset, String type) {
+        LocalDateTime[] range = periodRange(period, offset);
+        LocalDateTime start = range[0];
+        LocalDateTime end = range[1];
         List<Map<String, Object>> result = new ArrayList<>();
         if ("pending".equals(type)) {
             // 未核销：已支付(status=1)且未核销完的订单，按支付时间落在区间内
@@ -99,6 +102,7 @@ public class RedemptionServiceImpl extends ServiceImpl<RedemptionMapper, Redempt
                     .eq(PromoOrder::getShopId, shopId)
                     .eq(PromoOrder::getStatus, 1)
                     .ge(PromoOrder::getPaidAt, start)
+                    .lt(PromoOrder::getPaidAt, end)
                     .orderByDesc(PromoOrder::getPaidAt));
             for (PromoOrder o : orders) {
                 int redeemed = list(new LambdaQueryWrapper<Redemption>()
@@ -122,6 +126,7 @@ public class RedemptionServiceImpl extends ServiceImpl<RedemptionMapper, Redempt
             List<Redemption> list = list(new LambdaQueryWrapper<Redemption>()
                     .eq(Redemption::getShopId, shopId)
                     .ge(Redemption::getRedeemedAt, start)
+                    .lt(Redemption::getRedeemedAt, end)
                     .orderByDesc(Redemption::getRedeemedAt));
             for (Redemption r : list) {
                 Map<String, Object> item = new LinkedHashMap<>();
@@ -143,16 +148,26 @@ public class RedemptionServiceImpl extends ServiceImpl<RedemptionMapper, Redempt
         return result;
     }
 
-    /** 根据 period（day/month/year）返回对应时间范围的起点（含） */
-    private LocalDateTime periodStart(String period) {
+    /**
+     * 根据 period（day/month/year）和 offset（0=当前，负数=过去）返回时间范围 [start, end)。
+     * 用半开区间避免查历史月/年时把后面周期的数据也带进来；day 不支持翻页（忽略 offset）。
+     */
+    private LocalDateTime[] periodRange(String period, int offset) {
         LocalDate today = LocalDate.now();
-        if ("month".equals(period)) {
-            return today.withDayOfMonth(1).atStartOfDay();
-        }
+        LocalDate startDate;
+        LocalDate endDate; // exclusive
         if ("year".equals(period)) {
-            return today.withDayOfYear(1).atStartOfDay();
+            startDate = today.plusYears(offset).withDayOfYear(1);
+            endDate = startDate.plusYears(1);
+        } else if ("month".equals(period)) {
+            YearMonth ym = YearMonth.from(today).plusMonths(offset);
+            startDate = ym.atDay(1);
+            endDate = ym.plusMonths(1).atDay(1);
+        } else { // day
+            startDate = today;
+            endDate = today.plusDays(1);
         }
-        return today.atStartOfDay();
+        return new LocalDateTime[]{ startDate.atStartOfDay(), endDate.atStartOfDay() };
     }
 
     @Override

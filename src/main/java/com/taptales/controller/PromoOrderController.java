@@ -7,9 +7,11 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import com.taptales.entity.PromoOrder;
 import com.taptales.entity.Redemption;
 import com.taptales.entity.Refund;
+import com.taptales.entity.Shop;
 import com.taptales.entity.User;
 import com.taptales.mapper.RefundMapper;
 import com.taptales.service.PromoOrderService;
+import com.taptales.service.ShopService;
 import com.taptales.service.RedemptionService;
 import com.taptales.service.UserService;
 import com.taptales.service.WxPayService;
@@ -37,6 +39,8 @@ public class PromoOrderController {
     private WxPayService wxPayService;
     @Autowired
     private RefundMapper refundMapper;
+    @Autowired
+    private ShopService shopService;
 
     @Value("${file.upload-path}")
     private String uploadPath;
@@ -213,6 +217,43 @@ public class PromoOrderController {
         result.put("remaining", order.getTotalCount() - alreadyRedeemed);
         result.put("user", userService.getById(order.getUserId()));
         result.put("refund", latestRefund);
+        return Result.ok(result);
+    }
+
+    /**
+     * 订单号模糊搜索（核销页手动输入用）：限定当前登录店主的店铺 + 已支付订单，
+     * order_no LIKE %keyword%，最多返回 20 条。前端据此：0 条提示未找到，
+     * 1 条自动加载详情，多条展示列表供点选。
+     */
+    @GetMapping("/search")
+    public Result searchOrders(@RequestParam String keyword) {
+        Long ownerId = com.taptales.util.UserContext.getUserId();
+        Shop shop = shopService.getByOwnerId(ownerId);
+        if (shop == null) return Result.fail("店铺不存在");
+        String kw = keyword == null ? "" : keyword.trim();
+        List<PromoOrder> orders = orderService.list(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<PromoOrder>()
+                        .eq(PromoOrder::getShopId, shop.getId())
+                        .eq(PromoOrder::getStatus, 1)
+                        .like(PromoOrder::getOrderNo, kw)
+                        .orderByDesc(PromoOrder::getPaidAt)
+                        .last("LIMIT 20"));
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (PromoOrder o : orders) {
+            int redeemed = redemptionService.list(
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Redemption>()
+                            .eq(Redemption::getOrderId, o.getId()))
+                    .stream().mapToInt(Redemption::getCount).sum();
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", o.getId());
+            item.put("orderNo", o.getOrderNo());
+            item.put("totalCount", o.getTotalCount());
+            item.put("remaining", Math.max(0, o.getTotalCount() - redeemed));
+            item.put("paidAt", o.getPaidAt());
+            User u = userService.getById(o.getUserId());
+            item.put("nickname", u != null ? u.getNickname() : "用户");
+            result.add(item);
+        }
         return Result.ok(result);
     }
 }

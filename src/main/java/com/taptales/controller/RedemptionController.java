@@ -53,7 +53,8 @@ public class RedemptionController {
     @GetMapping("/shop/{shopId}/records")
     public Result getShopRecords(@PathVariable Long shopId,
                                  @RequestParam(defaultValue = "day") String period,
+                                 @RequestParam(defaultValue = "0") int offset,
                                  @RequestParam(defaultValue = "redeemed") String type) {
-        return Result.ok(redemptionService.getShopRecords(shopId, period, type));
+        return Result.ok(redemptionService.getShopRecords(shopId, period, offset, type));
     }
 }
