@@ -28,7 +28,7 @@ public class ShopController {
         String username = params.get("username");
         String password = params.get("password");
         ShopOwner owner = shopOwnerService.login(username, password);
-        if (owner == null) return Result.fail(401, "invalid credentials");
+        if (owner == null) return Result.fail(401, "用户名或密码不正确");
         String token = jwtUtil.generateToken(owner.getId(), "shopOwner");
         Map<String, Object> data = new HashMap<>();
         data.put("token", token);
