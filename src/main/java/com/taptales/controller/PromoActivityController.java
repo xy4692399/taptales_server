@@ -1,10 +1,13 @@
 package com.taptales.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.taptales.entity.PromoActivity;
 import com.taptales.entity.PromoActivityDrink;
+import com.taptales.entity.PromoOrder;
 import com.taptales.entity.Shop;
 import com.taptales.mapper.PromoActivityDrinkMapper;
 import com.taptales.service.PromoActivityService;
+import com.taptales.service.PromoOrderService;
 import com.taptales.service.ShopService;
 import com.taptales.util.Result;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +25,8 @@ public class PromoActivityController {
     private ShopService shopService;
     @Autowired
     private PromoActivityDrinkMapper activityDrinkMapper;
+    @Autowired
+    private PromoOrderService promoOrderService;
 
     @GetMapping("/shop/list")
     public Result getShopActivities() {
@@ -101,6 +106,34 @@ public class PromoActivityController {
     @GetMapping("/detail/{id}")
     public Result getActivityDetail(@PathVariable Long id) {
         return Result.ok(activityService.getActivityWithDrinks(id));
+    }
+
+    @DeleteMapping("/{id}")
+    public Result deleteActivity(@PathVariable Long id) {
+        Long ownerId = com.taptales.util.UserContext.getUserId();
+        Shop shop = shopService.getByOwnerId(ownerId);
+        if (shop == null) return Result.fail("店铺不存在");
+
+        PromoActivity activity = activityService.getById(id);
+        if (activity == null) return Result.fail("活动不存在");
+        if (!activity.getShopId().equals(shop.getId())) return Result.fail("无权限");
+
+        // 有未完成订单（待支付/已支付）禁止删除：已支付订单用户还要核销，删了会导致
+        // 订单无处核销、流水断裂。已退款/已取消的订单视为历史，不拦截。
+        Long activeOrderCount = promoOrderService.count(
+                new LambdaQueryWrapper<PromoOrder>()
+                        .eq(PromoOrder::getActivityId, id)
+                        .in(PromoOrder::getStatus, 0, 1));
+        if (activeOrderCount != null && activeOrderCount > 0) {
+            return Result.fail("该活动已有未完成订单，无法删除");
+        }
+
+        // 删除活动及其饮品关联（订单/核销记录独立保留，不级联删）
+        activityDrinkMapper.delete(
+                new LambdaQueryWrapper<PromoActivityDrink>()
+                        .eq(PromoActivityDrink::getActivityId, id));
+        activityService.removeById(id);
+        return Result.ok();
     }
 
     @GetMapping("/public/list")
