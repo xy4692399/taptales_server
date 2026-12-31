@@ -2,9 +2,13 @@ package com.taptales.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.taptales.entity.Drink;
 import com.taptales.entity.PromoOrder;
 import com.taptales.entity.PromoActivity;
+import com.taptales.entity.PromoActivityDrink;
 import com.taptales.entity.User;
+import com.taptales.mapper.DrinkMapper;
+import com.taptales.mapper.PromoActivityDrinkMapper;
 import com.taptales.mapper.PromoOrderMapper;
 import com.taptales.service.PromoActivityService;
 import com.taptales.service.PromoOrderService;
@@ -16,9 +20,12 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
 
 @Service
 public class PromoOrderServiceImpl extends ServiceImpl<PromoOrderMapper, PromoOrder> implements PromoOrderService {
@@ -29,6 +36,10 @@ public class PromoOrderServiceImpl extends ServiceImpl<PromoOrderMapper, PromoOr
     private PromoActivityService activityService;
     @Autowired
     private UserService userService;
+    @Autowired
+    private PromoActivityDrinkMapper activityDrinkMapper;
+    @Autowired
+    private DrinkMapper drinkMapper;
 
     /** 普通款加杯加价 */
     private static final java.math.BigDecimal ADDON_NORMAL_PRICE = new java.math.BigDecimal("10");
@@ -52,8 +63,15 @@ public class PromoOrderServiceImpl extends ServiceImpl<PromoOrderMapper, PromoOr
             throw new RuntimeException("活动已结束");
         }
 
-        // 加杯加价：普通款 +10，尊贵款 +15；其余值视为不加杯
+        // 加杯选项由商户在饮品上指定：查询活动包含饮品的 addonType 集合，
+        // 仅允许用户选择该活动实际提供的加杯规格，防止篡改请求多付/少付。
+        Set<Integer> offered = getOfferedAddonTypes(activityId);
+
         int type = (addonType == null) ? 0 : addonType;
+        if (type != 0 && !offered.contains(type)) {
+            // 用户请求了一个该活动不提供的加杯规格，视为不加杯（而非报错），保证下单不被打断
+            type = 0;
+        }
         java.math.BigDecimal addonPrice = java.math.BigDecimal.ZERO;
         if (type == 1) {
             addonPrice = ADDON_NORMAL_PRICE;
@@ -75,6 +93,18 @@ public class PromoOrderServiceImpl extends ServiceImpl<PromoOrderMapper, PromoOr
         order.setStatus(0);
         save(order);
         return order;
+    }
+
+    /** 查询活动包含饮品的 addonType 集合（可能包含 0/1/2 的任意组合） */
+    private Set<Integer> getOfferedAddonTypes(Long activityId) {
+        List<PromoActivityDrink> pads = activityDrinkMapper.selectList(
+                new LambdaQueryWrapper<PromoActivityDrink>().eq(PromoActivityDrink::getActivityId, activityId));
+        if (pads.isEmpty()) return new HashSet<>();
+        List<Long> drinkIds = pads.stream().map(PromoActivityDrink::getDrinkId).collect(Collectors.toList());
+        return drinkMapper.selectBatchIds(drinkIds).stream()
+                .map(Drink::getAddonType)
+                .filter(t -> t != null)
+                .collect(Collectors.toSet());
     }
 
     @Override
