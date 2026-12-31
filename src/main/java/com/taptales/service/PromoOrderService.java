@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.Map;
 
 public interface PromoOrderService extends IService<PromoOrder> {
-    PromoOrder createOrder(Long userId, Long activityId);
+    /** addonType: 0=none, 1=normal(+10), 2=premium(+15) */
+    PromoOrder createOrder(Long userId, Long activityId, Integer addonType);
     PromoOrder getOrderByNo(String orderNo);
     List<PromoOrder> getUserOrders(Long userId);
 

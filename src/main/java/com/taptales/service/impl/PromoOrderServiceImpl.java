@@ -30,9 +30,14 @@ public class PromoOrderServiceImpl extends ServiceImpl<PromoOrderMapper, PromoOr
     @Autowired
     private UserService userService;
 
+    /** 普通款加杯加价 */
+    private static final java.math.BigDecimal ADDON_NORMAL_PRICE = new java.math.BigDecimal("10");
+    /** 尊贵款加杯加价 */
+    private static final java.math.BigDecimal ADDON_PREMIUM_PRICE = new java.math.BigDecimal("15");
+
     @Override
     @Transactional
-    public PromoOrder createOrder(Long userId, Long activityId) {
+    public PromoOrder createOrder(Long userId, Long activityId, Integer addonType) {
         PromoActivity activity = activityService.getById(activityId);
         if (activity == null || activity.getStatus() != 1) {
             throw new RuntimeException("活动不存在或已下架");
@@ -47,14 +52,26 @@ public class PromoOrderServiceImpl extends ServiceImpl<PromoOrderMapper, PromoOr
             throw new RuntimeException("活动已结束");
         }
 
+        // 加杯加价：普通款 +10，尊贵款 +15；其余值视为不加杯
+        int type = (addonType == null) ? 0 : addonType;
+        java.math.BigDecimal addonPrice = java.math.BigDecimal.ZERO;
+        if (type == 1) {
+            addonPrice = ADDON_NORMAL_PRICE;
+        } else if (type == 2) {
+            addonPrice = ADDON_PREMIUM_PRICE;
+        } else {
+            type = 0;
+        }
+
         String orderNo = "TT" + LocalDateTime.now().format(FMT) + String.format("%06d", seq.incrementAndGet());
         PromoOrder order = new PromoOrder();
         order.setOrderNo(orderNo);
         order.setUserId(userId);
         order.setActivityId(activityId);
         order.setShopId(activity.getShopId());
-        order.setTotalPrice(activity.getPrice());
+        order.setTotalPrice(activity.getPrice().add(addonPrice));
         order.setTotalCount(1);
+        order.setAddonType(type);
         order.setStatus(0);
         save(order);
         return order;

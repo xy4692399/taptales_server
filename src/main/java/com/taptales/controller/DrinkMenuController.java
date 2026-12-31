@@ -88,6 +88,7 @@ public class DrinkMenuController {
         drink.setSortOrder(0);
         drink.setStatus(1);
         if (drink.getCategory() == null) drink.setCategory(1);
+        if (drink.getAddonType() == null) drink.setAddonType(0);
         drinkMapper.insert(drink);
         return Result.ok(drink.getId());
     }
@@ -101,6 +102,7 @@ public class DrinkMenuController {
         if (drink.getSize() != null) existing.setSize(drink.getSize());
         if (drink.getPrice() != null) existing.setPrice(drink.getPrice());
         if (drink.getCategory() != null) existing.setCategory(drink.getCategory());
+        if (drink.getAddonType() != null) existing.setAddonType(drink.getAddonType());
         if (drink.getDescription() != null) existing.setDescription(drink.getDescription());
         if (drink.getStatus() != null) existing.setStatus(drink.getStatus());
         if (drink.getSortOrder() != null) existing.setSortOrder(drink.getSortOrder());

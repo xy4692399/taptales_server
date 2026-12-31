@@ -18,6 +18,8 @@ public class Drink {
     private BigDecimal price;
     /** category: 1=hops(green), 2=fruit(purple), 3=connect(gold) */
     private Integer category;
+    /** addonType: 0=none, 1=normal(+10), 2=premium(+15) — 商户创建饮品时选择的加杯规格 */
+    private Integer addonType;
     private String description;
     private Integer sortOrder;
     private Integer status;

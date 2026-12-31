@@ -48,11 +48,12 @@ public class PromoOrderController {
     private String publicBaseUrl;
 
     @PostMapping("/create")
-    public Result createOrder(@RequestBody Map<String, Long> params) {
+    public Result createOrder(@RequestBody Map<String, Object> params) {
         Long userId = com.taptales.util.UserContext.getUserId();
-        Long activityId = params.get("activityId");
+        Long activityId = params.get("activityId") != null ? ((Number) params.get("activityId")).longValue() : null;
+        Integer addonType = params.get("addonType") != null ? ((Number) params.get("addonType")).intValue() : 0;
         try {
-            PromoOrder order = orderService.createOrder(userId, activityId);
+            PromoOrder order = orderService.createOrder(userId, activityId, addonType);
             return Result.ok(order);
         } catch (RuntimeException e) {
             return Result.fail(e.getMessage());
@@ -100,6 +101,7 @@ public class PromoOrderController {
             item.put("orderNo", o.getOrderNo());
             item.put("totalPrice", o.getTotalPrice());
             item.put("totalCount", o.getTotalCount());
+            item.put("addonType", o.getAddonType());
             item.put("status", o.getStatus());
             item.put("createdAt", o.getCreatedAt());
             item.put("paidAt", o.getPaidAt());
